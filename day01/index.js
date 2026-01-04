@@ -22,7 +22,8 @@ function readInput() {
  */
 function parseInput(input) {
   // TODO: Implement input parsing
-  return input.split('\n');
+  // Split by lines (handles different line endings)
+  return input.split(/\r?\n/);
 }
 
 /**
