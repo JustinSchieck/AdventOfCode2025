@@ -1,29 +1,18 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
+import { fileURLToPath } from "url";
+import { dirname } from "path";
+import { runDay } from "../utils/runner.js";
 
-// Get the current directory
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-/**
- * Reads the input file for this day's puzzle
- * @returns {string} The raw input data
- */
-function readInput() {
-  const inputPath = join(__dirname, 'input.txt');
-  return readFileSync(inputPath, 'utf-8').trim();
-}
+function parseRanges(data) {
+  const blankLineIndex = data.indexOf("");
+  const rangeLines = data.slice(0, blankLineIndex);
 
-/**
- * Parses the input data into a usable format
- * @param {string} input - The raw input data
- * @returns {any} Parsed input data
- */
-function parseInput(input) {
-  // TODO: Implement input parsing
-  // Split by lines (handles different line endings)
-  return input.split(/\r?\n/);
+  return rangeLines.map((line) => {
+    const [start, end] = line.split("-").map(Number);
+    return { start, end };
+  });
 }
 
 /**
@@ -32,8 +21,28 @@ function parseInput(input) {
  * @returns {number|string} The solution to part 1
  */
 function solvePart1(data) {
-  // TODO: Implement part 1 solution
-  return 0;
+  const ranges = parseRanges(data);
+  const blankLineIndex = data.indexOf("");
+  const availableIds = data.slice(blankLineIndex + 1).map(Number);
+
+  let freshCount = 0;
+
+  for (const id of availableIds) {
+    let isFresh = false;
+
+    for (const { start, end } of ranges) {
+      if (id >= start && id <= end) {
+        isFresh = true;
+        break;
+      }
+    }
+
+    if (isFresh) {
+      freshCount++;
+    }
+  }
+
+  return freshCount;
 }
 
 /**
@@ -42,28 +51,31 @@ function solvePart1(data) {
  * @returns {number|string} The solution to part 2
  */
 function solvePart2(data) {
-  // TODO: Implement part 2 solution
-  return 0;
+  const ranges = parseRanges(data);
+
+  // Merge overlapping ranges first to avoid counting duplicates
+  ranges.sort((a, b) => a.start - b.start);
+
+  const merged = [];
+  let current = ranges[0];
+
+  for (let i = 1; i < ranges.length; i++) {
+    if (ranges[i].start <= current.end + 1) {
+      current.end = Math.max(current.end, ranges[i].end);
+    } else {
+      merged.push(current);
+      current = ranges[i];
+    }
+  }
+  merged.push(current);
+
+  // Count total IDs in merged ranges
+  let totalIds = 0;
+  for (const { start, end } of merged) {
+    totalIds += end - start + 1;
+  }
+
+  return totalIds;
 }
 
-/**
- * Main execution function
- */
-function main() {
-  const input = readInput();
-  const data = parseInput(input);
-
-  console.log('🎄 Advent of Code 2025 - Day 05 🎄');
-  console.log('─'.repeat(40));
-  
-  const part1Answer = solvePart1(data);
-  console.log(`Part 1: ${part1Answer}`);
-  
-  const part2Answer = solvePart2(data);
-  console.log(`Part 2: ${part2Answer}`);
-  
-  console.log('─'.repeat(40));
-}
-
-// Run the solution
-main();
+runDay(5, solvePart1, solvePart2, __dirname);

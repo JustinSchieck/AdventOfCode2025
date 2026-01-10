@@ -1,69 +1,126 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
+import { fileURLToPath } from "url";
+import { dirname } from "path";
+import { runDay } from "../utils/runner.js";
 
-// Get the current directory
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 /**
- * Reads the input file for this day's puzzle
- * @returns {string} The raw input data
+ * Calculates the result of applying an operator to an array of numbers
+ * @param {number[]} numbers - Array of numbers to process
+ * @param {string} operator - Either '+' or '*'
+ * @returns {number} The calculated result
  */
-function readInput() {
-  const inputPath = join(__dirname, 'input.txt');
-  return readFileSync(inputPath, 'utf-8').trim();
+function calculateResult(numbers, operator) {
+  if (!operator || numbers.length === 0) return 0;
+
+  return numbers.reduce((result, num) =>
+    operator === "+" ? result + num : result * num
+  );
 }
 
 /**
- * Parses the input data into a usable format
- * @param {string} input - The raw input data
- * @returns {any} Parsed input data
- */
-function parseInput(input) {
-  // TODO: Implement input parsing
-  // Split by lines (handles different line endings)
-  return input.split(/\r?\n/);
-}
-
-/**
- * Solves part 1 of the puzzle
- * @param {any} data - The parsed input data
- * @returns {number|string} The solution to part 1
+ * Part 1: Read problems left-to-right, numbers read as complete values per row
  */
 function solvePart1(data) {
-  // TODO: Implement part 1 solution
-  return 0;
+  const numCols = Math.max(...data.map((row) => row.length));
+  const problems = [];
+  let problemStart = 0;
+
+  // Identify problem boundaries by finding blank column separators
+  for (let col = 0; col <= numCols; col++) {
+    const isBlank =
+      col === numCols || data.every((row) => !row[col] || row[col] === " ");
+
+    if (isBlank && col > problemStart) {
+      // Found end of a problem
+      problems.push({ start: problemStart, end: col });
+      problemStart = col + 1;
+    } else if (isBlank) {
+      // Skip consecutive blank columns
+      problemStart = col + 1;
+    }
+  }
+
+  let grandTotal = 0;
+
+  // Process each problem
+  for (const { start, end } of problems) {
+    const numbers = [];
+    let operator = null;
+
+    // Read each row within the problem's column range
+    for (let row = 0; row < data.length; row++) {
+      const segment = data[row].substring(start, end).trim();
+
+      if (segment === "+" || segment === "*") {
+        operator = segment;
+      } else if (segment && !isNaN(segment)) {
+        // Extract complete number from this row
+        numbers.push(parseInt(segment));
+      }
+    }
+
+    grandTotal += calculateResult(numbers, operator);
+  }
+
+  return grandTotal;
 }
 
 /**
- * Solves part 2 of the puzzle
- * @param {any} data - The parsed input data
- * @returns {number|string} The solution to part 2
+ * Part 2: Read problems right-to-left, numbers formed by reading columns top-to-bottom
+ * Each column represents one digit position, most significant digit at top
  */
 function solvePart2(data) {
-  // TODO: Implement part 2 solution
-  return 0;
+  const numCols = Math.max(...data.map((row) => row.length));
+  const problems = [];
+  let problemStart = 0;
+
+  // Find problem boundaries (same as Part 1)
+  for (let col = 0; col <= numCols; col++) {
+    const isBlank =
+      col === numCols || data.every((row) => !row[col] || row[col] === " ");
+
+    if (isBlank && col > problemStart) {
+      problems.push({ start: problemStart, end: col });
+      problemStart = col + 1;
+    } else if (isBlank) {
+      problemStart = col + 1;
+    }
+  }
+
+  let grandTotal = 0;
+
+  // Process each problem
+  for (const { start, end } of problems) {
+    const numbers = [];
+    let operator = null;
+
+    // Read columns from right to left (cephalopod math)
+    for (let col = end - 1; col >= start; col--) {
+      let currentNum = "";
+
+      // Read column from top to bottom to form a number
+      for (let row = 0; row < data.length; row++) {
+        const char = data[row][col];
+
+        if (char && char >= "0" && char <= "9") {
+          // Build number digit by digit (top = most significant)
+          currentNum += char;
+        } else if (char === "+" || char === "*") {
+          operator = char;
+        }
+      }
+
+      if (currentNum) {
+        numbers.push(parseInt(currentNum));
+      }
+    }
+
+    grandTotal += calculateResult(numbers, operator);
+  }
+
+  return grandTotal;
 }
 
-/**
- * Main execution function
- */
-function main() {
-  const input = readInput();
-  const data = parseInput(input);
-
-  console.log('🎄 Advent of Code 2025 - Day 06 🎄');
-  console.log('─'.repeat(40));
-  
-  const part1Answer = solvePart1(data);
-  console.log(`Part 1: ${part1Answer}`);
-  
-  const part2Answer = solvePart2(data);
-  console.log(`Part 2: ${part2Answer}`);
-  
-  console.log('─'.repeat(40));
-}
-
-// Run the solution
-main();
+runDay(6, solvePart1, solvePart2, __dirname);

@@ -1,30 +1,9 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
+import { fileURLToPath } from "url";
+import { dirname } from "path";
+import { runDay } from "../utils/runner.js";
 
-// Get the current directory
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-
-/**
- * Reads the input file for this day's puzzle
- * @returns {string} The raw input data
- */
-function readInput() {
-  const inputPath = join(__dirname, 'input.txt');
-  return readFileSync(inputPath, 'utf-8').trim();
-}
-
-/**
- * Parses the input data into a usable format
- * @param {string} input - The raw input data
- * @returns {any} Parsed input data
- */
-function parseInput(input) {
-  // TODO: Implement input parsing
-  // Split by lines (handles different line endings)
-  return input.split(/\r?\n/);
-}
 
 /**
  * Solves part 1 of the puzzle
@@ -32,8 +11,24 @@ function parseInput(input) {
  * @returns {number|string} The solution to part 1
  */
 function solvePart1(data) {
-  // TODO: Implement part 1 solution
-  return 0;
+  let startPosition = 50;
+  let count = 0;
+
+  for (let i = 0; i < data.length; i++) {
+    const direction = data[i][0];
+    const distance = parseInt(data[i].substring(1));
+
+    if (direction === "L") {
+      startPosition = (((startPosition - distance) % 100) + 100) % 100;
+    } else if (direction === "R") {
+      startPosition = (startPosition + distance) % 100;
+    }
+    if (startPosition === 0) {
+      count++;
+    }
+  }
+
+  return count;
 }
 
 /**
@@ -42,28 +37,28 @@ function solvePart1(data) {
  * @returns {number|string} The solution to part 2
  */
 function solvePart2(data) {
-  // TODO: Implement part 2 solution
-  return 0;
+  let position = 50;
+  let count = 0;
+
+  for (let i = 0; i < data.length; i++) {
+    const direction = data[i][0];
+    const distance = parseInt(data[i].substring(1));
+
+    // For each rotation, simulate each click and count when we land on 0
+    for (let click = 1; click <= distance; click++) {
+      if (direction === "R") {
+        position = (position + 1) % 100;
+      } else {
+        position = (((position - 1) % 100) + 100) % 100;
+      }
+
+      if (position === 0) {
+        count++;
+      }
+    }
+  }
+
+  return count;
 }
 
-/**
- * Main execution function
- */
-function main() {
-  const input = readInput();
-  const data = parseInput(input);
-
-  console.log('🎄 Advent of Code 2025 - Day 01 🎄');
-  console.log('─'.repeat(40));
-  
-  const part1Answer = solvePart1(data);
-  console.log(`Part 1: ${part1Answer}`);
-  
-  const part2Answer = solvePart2(data);
-  console.log(`Part 2: ${part2Answer}`);
-  
-  console.log('─'.repeat(40));
-}
-
-// Run the solution
-main();
+runDay(1, solvePart1, solvePart2, __dirname);

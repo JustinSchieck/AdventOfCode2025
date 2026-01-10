@@ -1,39 +1,41 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
+import { fileURLToPath } from "url";
+import { dirname } from "path";
+import { runDay } from "../utils/runner.js";
 
-// Get the current directory
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-
-/**
- * Reads the input file for this day's puzzle
- * @returns {string} The raw input data
- */
-function readInput() {
-  const inputPath = join(__dirname, 'input.txt');
-  return readFileSync(inputPath, 'utf-8').trim();
-}
-
-/**
- * Parses the input data into a usable format
- * @param {string} input - The raw input data
- * @returns {any} Parsed input data
- */
-function parseInput(input) {
-  // TODO: Implement input parsing
-  // Split by lines (handles different line endings)
-  return input.split(/\r?\n/);
-}
 
 /**
  * Solves part 1 of the puzzle
  * @param {any} data - The parsed input data
  * @returns {number|string} The solution to part 1
+ * Uses an O(n^2) approach to find the maximum 2-digit joltage from each bank
  */
 function solvePart1(data) {
-  // TODO: Implement part 1 solution
-  return 0;
+  let totalJoltage = 0;
+
+  // Process each bank (line)
+  for (const bank of data) {
+    let maxJoltage = 0;
+
+    // Try all possible pairs of positions (i, j) where i < j
+    for (let i = 0; i < bank.length - 1; i++) {
+      for (let j = i + 1; j < bank.length; j++) {
+        // Form a 2-digit number from positions i and j
+        const joltage = parseInt(bank[i] + bank[j]);
+
+        // Keep track of the maximum
+        if (joltage > maxJoltage) {
+          maxJoltage = joltage;
+        }
+      }
+    }
+
+    // Add this bank's max to the total
+    totalJoltage += maxJoltage;
+  }
+
+  return totalJoltage;
 }
 
 /**
@@ -42,28 +44,66 @@ function solvePart1(data) {
  * @returns {number|string} The solution to part 2
  */
 function solvePart2(data) {
-  // TODO: Implement part 2 solution
-  return 0;
+  let totalJoltage = 0;
+  const batteriesNeeded = 12;
+
+  // Process each bank (line)
+  for (const bank of data) {
+    let result = "";
+    let startPos = 0;
+
+    // Build the 12-digit number greedily
+    for (let digitsPicked = 0; digitsPicked < batteriesNeeded; digitsPicked++) {
+      // Calculate how many batteries we still need after this one
+      const remaining = batteriesNeeded - digitsPicked - 1;
+
+      // Calculate the furthest position we can search up to
+      // (we need to leave 'remaining' batteries after this position)
+      const searchEnd = bank.length - remaining;
+
+      // Find the maximum digit in the valid range
+      let maxDigit = "0";
+      let maxPos = startPos;
+
+      for (let i = startPos; i < searchEnd; i++) {
+        if (bank[i] > maxDigit) {
+          maxDigit = bank[i];
+          maxPos = i;
+        }
+      }
+
+      // Add this digit to our result
+      result += maxDigit;
+
+      // Start searching after this position for the next digit
+      startPos = maxPos + 1;
+    }
+
+    // Convert to number and add to total
+    totalJoltage += parseInt(result);
+  }
+
+  return totalJoltage;
 }
 
 /**
  * Main execution function
  */
 function main() {
-  const input = readInput();
+  const input = readInput(__dirname);
   const data = parseInput(input);
 
-  console.log('🎄 Advent of Code 2025 - Day 03 🎄');
-  console.log('─'.repeat(40));
-  
+  console.log("🎄 Advent of Code 2025 - Day 03 🎄");
+  console.log("─".repeat(40));
+
   const part1Answer = solvePart1(data);
   console.log(`Part 1: ${part1Answer}`);
-  
+
   const part2Answer = solvePart2(data);
   console.log(`Part 2: ${part2Answer}`);
-  
-  console.log('─'.repeat(40));
+
+  console.log("─".repeat(40));
 }
 
 // Run the solution
-main();
+runDay(3, solvePart1, solvePart2, __dirname);

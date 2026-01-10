@@ -1,29 +1,40 @@
-import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
+import { fileURLToPath } from "url";
+import { dirname } from "path";
+import { runDay } from "../utils/runner.js";
 
-// Get the current directory
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-/**
- * Reads the input file for this day's puzzle
- * @returns {string} The raw input data
- */
-function readInput() {
-  const inputPath = join(__dirname, 'input.txt');
-  return readFileSync(inputPath, 'utf-8').trim();
-}
+const DIRECTIONS = [
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+  [0, -1],
+  [0, 1],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+];
 
-/**
- * Parses the input data into a usable format
- * @param {string} input - The raw input data
- * @returns {any} Parsed input data
- */
-function parseInput(input) {
-  // TODO: Implement input parsing
-  // Split by lines (handles different line endings)
-  return input.split(/\r?\n/);
+function countAdjacentRolls(grid, row, col) {
+  let adjacentRolls = 0;
+
+  for (const [dr, dc] of DIRECTIONS) {
+    const newRow = row + dr;
+    const newCol = col + dc;
+
+    if (
+      newRow >= 0 &&
+      newRow < grid.length &&
+      newCol >= 0 &&
+      newCol < grid[newRow].length &&
+      grid[newRow][newCol] === "@"
+    ) {
+      adjacentRolls++;
+    }
+  }
+
+  return adjacentRolls;
 }
 
 /**
@@ -32,8 +43,20 @@ function parseInput(input) {
  * @returns {number|string} The solution to part 1
  */
 function solvePart1(data) {
-  // TODO: Implement part 1 solution
-  return 0;
+  const grid = data;
+  let accessibleCount = 0;
+
+  for (let row = 0; row < grid.length; row++) {
+    for (let col = 0; col < grid[row].length; col++) {
+      if (grid[row][col] === "@") {
+        if (countAdjacentRolls(grid, row, col) < 4) {
+          accessibleCount++;
+        }
+      }
+    }
+  }
+
+  return accessibleCount;
 }
 
 /**
@@ -42,28 +65,32 @@ function solvePart1(data) {
  * @returns {number|string} The solution to part 2
  */
 function solvePart2(data) {
-  // TODO: Implement part 2 solution
-  return 0;
+  const grid = data.map((row) => row.split(""));
+  let totalRemoved = 0;
+
+  while (true) {
+    const toRemove = [];
+
+    for (let row = 0; row < grid.length; row++) {
+      for (let col = 0; col < grid[row].length; col++) {
+        if (grid[row][col] === "@") {
+          if (countAdjacentRolls(grid, row, col) < 4) {
+            toRemove.push([row, col]);
+          }
+        }
+      }
+    }
+
+    if (toRemove.length === 0) break;
+
+    for (const [row, col] of toRemove) {
+      grid[row][col] = ".";
+    }
+
+    totalRemoved += toRemove.length;
+  }
+
+  return totalRemoved;
 }
 
-/**
- * Main execution function
- */
-function main() {
-  const input = readInput();
-  const data = parseInput(input);
-
-  console.log('🎄 Advent of Code 2025 - Day 04 🎄');
-  console.log('─'.repeat(40));
-  
-  const part1Answer = solvePart1(data);
-  console.log(`Part 1: ${part1Answer}`);
-  
-  const part2Answer = solvePart2(data);
-  console.log(`Part 2: ${part2Answer}`);
-  
-  console.log('─'.repeat(40));
-}
-
-// Run the solution
-main();
+runDay(4, solvePart1, solvePart2, __dirname);
